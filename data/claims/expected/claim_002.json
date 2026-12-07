@@ -1,0 +1,25 @@
+{
+  "policy_number": "DGI-MC-2025-000377",
+  "claimant": {
+    "name": "Mohammed Irfan Sheikh",
+    "phone": "+91 99999 00202"
+  },
+  "vehicle": {
+    "registration_number": "KA 99 XY 7788",
+    "make": "Hyundai",
+    "model": "Creta",
+    "year": 2023
+  },
+  "loss_date": "2026-10-03",
+  "loss_place": "Outside my house, 9th Main Road, Jayanagar 4th Block, Bengaluru",
+  "cause": "vandalism",
+  "description": "The car was parked on the street overnight. In the morning the windscreen was smashed and both side mirrors were broken off. Two other cars on the road were damaged the same way. I filed a police complaint at the local station the same day.",
+  "estimate_amount_inr": 22800,
+  "documents_attached": [
+    "repair_estimate",
+    "photos",
+    "fir",
+    "registration_certificate"
+  ],
+  "missing_fields": []
+}

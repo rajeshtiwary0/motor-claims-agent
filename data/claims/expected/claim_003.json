@@ -1,0 +1,26 @@
+{
+  "policy_number": "DGI-MC-2026-000245",
+  "claimant": {
+    "name": "Lakshmi Narayanan",
+    "phone": "+91 99999 00303"
+  },
+  "vehicle": {
+    "registration_number": "KA 99 ZZ 4321",
+    "make": "Tata",
+    "model": "Nexon",
+    "year": 2022
+  },
+  "loss_date": "2026-09-21",
+  "loss_place": "Underpass near Silk Board junction, Bengaluru",
+  "cause": "flood",
+  "description": "The underpass was flooded after a night of heavy rain. The water came up suddenly and the engine stopped in the middle of it. The car had to be towed out. The garage says water entered the engine and it needs an overhaul.",
+  "estimate_amount_inr": 124500,
+  "documents_attached": [
+    "repair_estimate",
+    "photos",
+    "driving_licence",
+    "registration_certificate",
+    "policy_copy"
+  ],
+  "missing_fields": []
+}

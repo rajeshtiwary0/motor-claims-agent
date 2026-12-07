@@ -1,0 +1,25 @@
+{
+  "policy_number": null,
+  "claimant": {
+    "name": "Priya Deshmukh",
+    "phone": "+91 99999 00404"
+  },
+  "vehicle": {
+    "registration_number": "KA 99 XZ 0505",
+    "make": "Kia",
+    "model": "Sonet",
+    "year": 2020
+  },
+  "loss_date": "2026-11-29",
+  "loss_place": "Basement parking, Demo Tech Park, Whitefield, Bengaluru",
+  "cause": "collision",
+  "description": "While reversing out of a tight parking space in the basement I misjudged the distance and the left rear door and quarter panel scraped along a concrete pillar. No other vehicle was involved.",
+  "estimate_amount_inr": 31200,
+  "documents_attached": [
+    "repair_estimate",
+    "photos"
+  ],
+  "missing_fields": [
+    "policy_number"
+  ]
+}

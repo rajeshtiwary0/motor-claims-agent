@@ -1,0 +1,24 @@
+{
+  "policy_number": "DGI-MC-2026-000101",
+  "claimant": {
+    "name": "Ananya Rao",
+    "phone": "+91 99999 00101"
+  },
+  "vehicle": {
+    "registration_number": "KA 99 XX 0001",
+    "make": "Maruti Suzuki",
+    "model": "Swift",
+    "year": 2021
+  },
+  "loss_date": "2026-11-14",
+  "loss_place": "Outer Ring Road, near Marathahalli bridge, Bengaluru",
+  "cause": "collision",
+  "description": "Traffic slowed suddenly on the Outer Ring Road. I braked but the car behind me did not, and pushed my car into the autorickshaw in front. Rear bumper, boot lid and front bumper are damaged. Nobody was hurt.",
+  "estimate_amount_inr": 48500,
+  "documents_attached": [
+    "repair_estimate",
+    "photos",
+    "driving_licence"
+  ],
+  "missing_fields": []
+}

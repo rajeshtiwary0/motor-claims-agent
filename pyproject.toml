@@ -1,0 +1,38 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "motor-claims-agent"
+version = "0.1.0"
+description = "A learning capstone: a motor insurance claims agent for the fictional Demo General Insurance."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "litellm>=1.112,<2",
+    "pydantic>=2.11,<3",
+    "dspy>=3.5,<3.6",
+    "python-dotenv>=1.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.6"]
+
+[tool.setuptools.packages.find]
+include = ["claims*"]
+
+[tool.setuptools.package-data]
+claims = ["prompts/*.md"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["mac: needs the real model on the Mac; runs only when CLAIMS_MAC=1"]
+# Noise from inside LiteLLM's own types, not from this project.
+filterwarnings = ["ignore::UserWarning:pydantic._internal._generate_schema"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
