@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+build/
+dist/
+
+# Tools
+.pytest_cache/
+.ruff_cache/
+
+# Local configuration: never commit
+.env
+
+# Run output (call logs, comparison results)
+data/runs/*
+!data/runs/.gitkeep
+
+# OS
+.DS_Store
