@@ -20,7 +20,7 @@ def _expected(n: int) -> ClaimForm:
 def test_extracts_each_claim(fake_ollama, n):
     result = extract.extract(_claim(n), ref=f"claim_{n:03d}")
     assert all(score(result.claim, _expected(n)).values())
-    assert [c.prompt_version for c in result.calls] == ["extract_v1"]
+    assert [c.prompt_version for c in result.calls] == ["extract_v2"]
 
 
 def test_context_order_stable_prefix_then_claim(fake_ollama):

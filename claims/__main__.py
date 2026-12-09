@@ -16,7 +16,7 @@ from dotenv import load_dotenv
 from claims.extract import ExtractionError, ExtractResult
 from claims.llm import LLMError
 from claims.schema import ClaimForm
-from claims.score import SCORED_FIELDS, score
+from claims.score import SCORED_FIELDS, _get, score
 
 CLAIMS_DIR = Path("data/claims")
 
@@ -56,7 +56,8 @@ def cmd_compare(args: argparse.Namespace) -> int:
         "| Claim | Version | Fields right | Wrong | Tokens in | Tokens out | Seconds | Calls |",
         "|---|---|---|---|---|---|---|---|",
     ]
-    for version, use_dspy in (("extract_v1", False), ("dspy", True)):
+    details: list[str] = []  # what the model actually returned for each wrong field
+    for version, use_dspy in (("extract", False), ("dspy", True)):
         extract = _extractor(use_dspy)
         for path in sorted(claims_dir.glob("claim_*.md")):
             want = ClaimForm.model_validate_json(
@@ -68,8 +69,13 @@ def cmd_compare(args: argparse.Namespace) -> int:
                 right = f"{sum(marks.values())}/{len(SCORED_FIELDS)}"
                 wrong = ", ".join(k for k, ok in marks.items() if not ok) or "-"
                 calls = result.calls
+                for k, ok in marks.items():
+                    if not ok:
+                        details.append(f"- {path.stem} {version} {k}: got {_get(result.claim, k)!r}, "
+                                       f"want {_get(want, k)!r}")
             except ExtractionError as exc:
                 right, wrong, calls = f"0/{len(SCORED_FIELDS)}", "failed validation", exc.calls
+                details.append(f"- {path.stem} {version} failed: {' '.join(str(exc).split())[:600]}")
             except LLMError as exc:
                 print(exc, file=sys.stderr)
                 return 2
@@ -81,6 +87,8 @@ def cmd_compare(args: argparse.Namespace) -> int:
                 f"| {len(calls)} |"
             )
     print("\n".join(rows))
+    if details:
+        print("\nWrong fields and failures:\n" + "\n".join(details))
     return 0
 
 
