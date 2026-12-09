@@ -115,11 +115,38 @@ Other observations:
    `documents_attached`.
 4. `python -m claims compare` lists what the model returned for every wrong field, so the next run explains itself.
 
-**Pi run with v2 (to fill in):**
+**Pi run with v2, 9 Dec 2026 (`extract_v2`, `extract_dspy_v2`):**
 
 | Claim | Version | Fields right | Wrong | Tokens in | Tokens out | Seconds | Calls |
 |---|---|---|---|---|---|---|---|
-| | | | | | | | |
+| 001 | extract_v2 | 11/12 | documents_attached | 2,243 | 274 | 20.6 | 1 |
+| 002 | extract_v2 | 11/12 | documents_attached | 2,250 | 291 | 14.8 | 1 |
+| 003 | extract_v2 | 12/12 | | 2,250 | 292 | 14.6 | 1 |
+| 004 | extract_v2 | 12/12 | | 2,222 | 260 | 14.2 | 1 |
+| 005 | extract_v2 | 12/12 | | 2,263 | 306 | 15.7 | 1 |
+| 001 | dspy | 12/12 | | 1,656 | 649 | 19.2 | 1 |
+| 002 | dspy | 12/12 | | 1,663 | 672 | 19.5 | 1 |
+| 003 | dspy | 12/12 | | 1,663 | 668 | 14.0 | 1 |
+| 004 | dspy | 12/12 | | 1,635 | 606 | 13.1 | 1 |
+| 005 | dspy | 12/12 | | 1,676 | 693 | 20.6 | 1 |
+
+| Totals | Fields right | Calls | Tokens in | Tokens out | Seconds |
+|---|---|---|---|---|---|
+| extract_v1 | 57/60 | 7 | 15,931 | 2,025 | 106.2 |
+| extract_v2 | 58/60 | 5 | 11,228 | 1,423 | 79.9 |
+| dspy v1 | 24/60 (3 failed) | 8 | 12,842 | 4,282 | 137.5 |
+| dspy v2 | 60/60 | 5 | 8,293 | 3,288 | 86.4 |
+
+What v2 changed:
+- No retries and no validation failures: 10 calls instead of 15, and all 8 real-model tests pass.
+- The prompt grew by ~85 tokens (the extra rule text and the field-name enum in the schema).
+- One slip is left, in the other direction: `extract_v2` left out one **ticked** document on 001
+  (`driving_licence`) and 002 (`registration_certificate`). In both, it is the last ticked box before the first
+  unticked one. v1 had included too much; v2 includes too little. Five claims are too few to tell a pattern from
+  noise, so this is left for the week-2 golden set (50 claims) to measure rather than tuned to these five.
+- DSPy got every field right, with an unconstrained answer. Its calls took about as long as the hand-written
+  version's while writing more than twice the tokens (e.g. claim 003: 668 tokens in 14.0 s vs 292 in 14.6 s). A
+  possible reason is that Ollama generates more slowly under a JSON-schema constraint; to check, not assumed.
 
 ## Run it on the Pi
 
@@ -153,4 +180,4 @@ tail -n 20 data/runs/llm_calls.jsonl               # the call log
 | Unreachable model: clear message, failed call still logged | container | pass |
 | Real gemma4:12b, v1: key fields, injection not followed, missing field listed | Pi (Python 3.13) + Mac | 7/8 pass |
 | Real gemma4:12b, v1: DSPy returns a valid claim | Pi + Mac | fail, fixed in v2 |
-| Real gemma4:12b, v2: all 8 real-model tests and the table above | Pi + Mac | to run |
+| Real gemma4:12b, v2: all 8 real-model tests and the table above | Pi + Mac | 8/8 pass |
