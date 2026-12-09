@@ -19,7 +19,7 @@ from pydantic import ValidationError
 from claims import llm
 from claims.schema import ClaimForm
 
-PROMPT_VERSION = "extract_v1"
+PROMPT_VERSION = "extract_v2"
 MAX_ATTEMPTS = 2
 
 

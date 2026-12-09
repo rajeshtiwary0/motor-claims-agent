@@ -52,7 +52,7 @@ class Vehicle(BaseModel):
         return " ".join(part for part in (state, rto.zfill(2), series, number.zfill(4)) if part)
 
 
-TOP_LEVEL_FIELDS = (
+FieldName = Literal[
     "policy_number",
     "claimant",
     "vehicle",
@@ -62,7 +62,8 @@ TOP_LEVEL_FIELDS = (
     "description",
     "estimate_amount_inr",
     "documents_attached",
-)
+]
+TOP_LEVEL_FIELDS: tuple[str, ...] = FieldName.__args__
 
 
 class ClaimForm(BaseModel):
@@ -85,16 +86,13 @@ class ClaimForm(BaseModel):
         description="Repair estimate in whole rupees, digits only (₹ 1,24,500 -> 124500).", ge=0
     )
     documents_attached: list[Document] = Field(description="Documents the form says are attached.")
-    missing_fields: list[str] = Field(
-        description="Names of top-level fields the form leaves blank or unknown (set to null above)."
+    missing_fields: list[FieldName] = Field(
+        description="Names of the fields above that the form leaves blank or unknown (set to null). "
+        "Field names only: an unticked document box is not a missing field."
     )
 
     @model_validator(mode="after")
-    def _missing_fields_consistent(self) -> ClaimForm:
-        unknown = [name for name in self.missing_fields if name not in TOP_LEVEL_FIELDS]
-        if unknown:
-            raise ValueError(f"missing_fields has unknown names {unknown}; use only {list(TOP_LEVEL_FIELDS)}")
-        # A null top-level field is missing by definition: add it if the model forgot to list it.
-        nulls = [name for name in TOP_LEVEL_FIELDS if getattr(self, name) is None]
-        self.missing_fields = sorted(set(self.missing_fields) | set(nulls))
+    def _missing_fields_match_nulls(self) -> ClaimForm:
+        # Code can see which fields are null, so it decides: a null field is missing, a field with a value is not.
+        self.missing_fields = [name for name in TOP_LEVEL_FIELDS if getattr(self, name) is None]
         return self

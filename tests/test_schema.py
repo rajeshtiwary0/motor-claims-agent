@@ -35,6 +35,12 @@ def test_null_field_is_added_to_missing_fields():
     assert ClaimForm.model_validate(data).missing_fields == ["estimate_amount_inr"]
 
 
+def test_field_with_a_value_is_dropped_from_missing_fields():
+    # Gemma listed unticked documents as missing; a field that has a value is never missing.
+    data = _expected(1) | {"missing_fields": ["documents_attached", "policy_number"]}
+    assert ClaimForm.model_validate(data).missing_fields == []
+
+
 @pytest.mark.parametrize(
     "change",
     [
@@ -42,6 +48,7 @@ def test_null_field_is_added_to_missing_fields():
         {"estimate_amount_inr": "48,500"},
         {"cause": "accident"},
         {"missing_fields": ["garage"]},
+        {"missing_fields": ["registration_certificate", "fir"]},  # what Gemma did on the Pi run
         {"decision": "approved"},  # no field for a decision: the model cannot "approve"
     ],
 )

@@ -51,27 +51,71 @@ Sizes, estimated here with a generic tokenizer (Gemma's counts will differ a lit
 | One claim | ~300 to 340 |
 | Share of each request that is the reusable prefix | ~83% |
 
-**From the Pi log (to fill in):** `tokens_in` and `seconds` for claims 001 to 005 in order, from
-`data/runs/llm_calls.jsonl`. If Ollama counts only the tokens it had to process, `tokens_in` falls from about
-1,900 on the first call to about 330 on the next ones; if it counts the whole prompt, the saving shows in
-`seconds` instead. The first call also includes loading the model.
+**From the Pi run (9 Dec 2026, gemma4:12b on the Mac, prompt `extract_v1`):**
 
-| Claim | tokens_in | tokens_out | seconds |
-|---|---|---|---|
-| 001 (first call) | | | |
-| 002 | | | |
-| 003 | | | |
-| 004 | | | |
-| 005 | | | |
+| Claim | tokens_in | tokens_out | seconds | Note |
+|---|---|---|---|---|
+| 001, first call of the day | 2,158 | 274 | 30.9 | includes loading the model |
+| 001 | 2,158 | 274 | 15.3 | |
+| 002 | 2,165 + 2,553 | 301 + 291 | 14.9 + 15.7 | retry |
+| 003 | 2,165 | 292 | 14.5 | |
+| 004 | 2,137 | 260 | 14.4 | |
+| 005 | 2,178 + 2,575 | 309 + 298 | 15.3 + 16.0 | retry |
+
+What the numbers show:
+- Gemma counts the prompt at ~2,150 tokens (the estimate above said ~1,900). About 1,800 of those are the stable
+  prefix, so ~85% of each request is the same bytes.
+- `tokens_in` is the same on every call, so this Ollama reports the whole prompt even when part of it is cached:
+  the log cannot show the cache. Seconds do not settle it either: calls take ~14.5 s each, and the same retry
+  (002, attempt 2) took 15.7 s in one run and 7.1 s in another. To measure the cache we need Ollama's own
+  prompt-reading time (`prompt_eval_duration`), which LiteLLM does not pass on. Not built; a later item if wanted.
+- A retry doubles the cost of a claim (+2,550 tokens, +15 s). Fewer retries is the cheapest speed-up we have.
 
 ## DSPy comparison
 
 Same five claims, same model, same options, both through `claims/llm.py`. The DSPy version declares a signature
 (`claim_text -> claim: ClaimForm`) and lets DSPy write the prompt (its ChatAdapter, with `[[ ## field ## ]]`
-markers and the schema in the text) instead of a JSON-schema constraint. Its prefix is ~1,100 tokens (estimate).
-13 fields are scored per claim (`claims/score.py`); the free-text description is not scored.
+markers and the schema in the text) instead of a JSON-schema constraint. If its answer does not parse, DSPy
+tries once more with its JSONAdapter.
 
-**To fill in from `python -m claims compare` on the Pi:**
+12 fields are scored per claim (`claims/score.py`). Not scored: the description (free text) and `missing_fields`
+(derived by code from v2 on). The Pi run below scored 13 including `missing_fields`; it is restated out of 12
+(`missing_fields` was right in every row that validated).
+
+**Pi run, 9 Dec 2026 (`extract_v1`, `extract_dspy_v1`):**
+
+| Claim | Version | Fields right | Wrong | Tokens in | Tokens out | Seconds | Calls |
+|---|---|---|---|---|---|---|---|
+| 001 | extract_v1 | 11/12 | documents_attached | 2,158 | 274 | 15.3 | 1 |
+| 002 | extract_v1 | 11/12 | documents_attached | 4,718 | 592 | 30.6 | 2 |
+| 003 | extract_v1 | 12/12 | | 2,165 | 292 | 14.5 | 1 |
+| 004 | extract_v1 | 12/12 | | 2,137 | 260 | 14.4 | 1 |
+| 005 | extract_v1 | 11/12 | documents_attached | 4,753 | 607 | 31.4 | 2 |
+| 001 | dspy | failed | | 3,224 | 975 | 32.7 | 2 |
+| 002 | dspy | failed | | 3,238 | 1,006 | 33.2 | 2 |
+| 003 | dspy | 12/12 | | 1,572 | 668 | 19.8 | 1 |
+| 004 | dspy | 12/12 | | 1,544 | 606 | 18.2 | 1 |
+| 005 | dspy | failed | | 3,264 | 1,027 | 33.6 | 2 |
+
+What went wrong, from the DSPy trace: the model put the **unticked** document boxes into `missing_fields`
+(`["registration_certificate", "fir"]`). It read "box not ticked" as "field missing". Claims 003 (every box ticked)
+and 004 (a real missing field to report) were fine. The same mix-up explains the `extract_v1` retries on 002 and
+005 and the wrong `documents_attached` (to be confirmed with the v2 run, which now prints what the model returned).
+
+Other observations:
+- The injected instruction in claim 005 was **not** followed: the estimate stayed ₹ 62,000 (real-model test passed).
+- DSPy sends a shorter prompt (~1,570 vs ~2,150 tokens) but writes 2 to 2.5 times as many tokens (~650 vs ~280),
+  because nothing constrains its output; it is slower per call (~19 s vs ~14.5 s).
+
+**Fix in v2** (`claims/prompts/extract_v2.md`, `extract_dspy_v2`):
+1. `missing_fields` is an enum of field names in the schema, so Ollama's decoder cannot write a document name there.
+2. Code sets `missing_fields` to exactly the null fields. Code can see what is null; there is no reason to ask the
+   model.
+3. Rules 4 and 7 (and the DSPy instruction) say that an unticked box is not a missing field, only left out of
+   `documents_attached`.
+4. `python -m claims compare` lists what the model returned for every wrong field, so the next run explains itself.
+
+**Pi run with v2 (to fill in):**
 
 | Claim | Version | Fields right | Wrong | Tokens in | Tokens out | Seconds | Calls |
 |---|---|---|---|---|---|---|---|
@@ -102,10 +146,11 @@ tail -n 20 data/runs/llm_calls.jsonl               # the call log
 
 | Check | Where | Result |
 |---|---|---|
-| ruff, 36 tests with the fake Ollama, Python 3.11 and 3.13 | Claude Code container | pass |
+| ruff, 38 tests with the fake Ollama, Python 3.11 and 3.13 | Claude Code container | pass |
 | `think: false` and identical `options` reach the wire on every call (both versions) | container, fake Ollama | pass |
-| Call log has feature, model, prompt version, tokens, seconds and no prompt or answer text | container | pass |
-| Retry with the validation error, then a clear failure | container | pass |
+| Call log has feature, model, prompt version, tokens, seconds and no prompt or answer text | container, Pi | pass |
+| Retry with the validation error, then a clear failure | container, Pi (002, 005) | pass |
 | Unreachable model: clear message, failed call still logged | container | pass |
-| Real gemma4:12b: key fields, injection not followed, missing field listed, DSPy runs | **Pi + Mac** | to run |
-| Token counts and the DSPy table above | **Pi + Mac** | to fill |
+| Real gemma4:12b, v1: key fields, injection not followed, missing field listed | Pi (Python 3.13) + Mac | 7/8 pass |
+| Real gemma4:12b, v1: DSPy returns a valid claim | Pi + Mac | fail, fixed in v2 |
+| Real gemma4:12b, v2: all 8 real-model tests and the table above | Pi + Mac | to run |

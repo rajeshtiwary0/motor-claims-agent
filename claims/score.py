@@ -1,6 +1,7 @@
 """Score an extracted ClaimForm against the expected one, field by field.
 
-Thirteen fields are scored. The free-text description is not scored (see the runbook).
+Twelve fields are scored. Not scored: the free-text description, and missing_fields, which code derives from
+the null fields (so scoring it would count the same thing twice).
 """
 
 from __future__ import annotations
@@ -23,7 +24,6 @@ SCORED_FIELDS = (
     "cause",
     "estimate_amount_inr",
     "documents_attached",
-    "missing_fields",
 )
 
 
@@ -43,7 +43,7 @@ def field_matches(path: str, got: Any, want: Any) -> bool:
         return got is want
     if path == "claimant.phone":
         return re.sub(r"\D", "", got)[-10:] == re.sub(r"\D", "", want)[-10:]
-    if path in ("documents_attached", "missing_fields"):
+    if path == "documents_attached":
         return set(got) == set(want)
     if path == "loss_place":  # free text: the same words, or one contained in the other
         a, b = _text(got), _text(want)
